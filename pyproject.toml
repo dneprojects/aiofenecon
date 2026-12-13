@@ -1,0 +1,53 @@
+[project]
+name = "aiofenecon"
+dynamic = ["version"]
+description = "Async client for the local REST/JSON and Modbus/TCP interfaces of FENECON FEMS (OpenEMS Edge)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [{ name = "dneprojects" }]
+keywords = ["fenecon", "fems", "openems", "modbus", "home-assistant", "asyncio"]
+dependencies = ["aiohttp>=3.9"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Home Automation",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/dneprojects/aiofenecon"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "aiofenecon.__version__" }
+
+[tool.setuptools.package-data]
+aiofenecon = ["py.typed"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src/aiofenecon"]
+strict = true
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]

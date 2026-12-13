@@ -1,5 +1,8 @@
 # aiofenecon
 
+> **Beta, unofficial.** Not affiliated with FENECON GmbH. Built from the public
+> interface documentation and tested against a simulated system only.
+
 Async Python client for the local interfaces of FENECON FEMS (OpenEMS Edge):
 REST/JSON and Modbus/TCP. Depends only on `aiohttp`.
 

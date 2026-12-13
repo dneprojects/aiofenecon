@@ -17,7 +17,7 @@ from .modbus import ModbusClient, RegType
 from .rest import READ_PASSWORD, WRITE_PASSWORD, Channel, RestClient
 from .table import ModbusTable, Register, read_table, read_values, write_value
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "READ_PASSWORD",

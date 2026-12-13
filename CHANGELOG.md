@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- `System.factories`: factory descriptions from the edge config (property options).
+
 ## 0.2.0
 
 - `Fenecon(password=None)` detects the write app and uses it when present.

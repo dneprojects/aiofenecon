@@ -134,6 +134,8 @@ class System:
     write_access: bool = False
     modbus: ModbusTable | None = None
     version: str | None = None
+    # Factory descriptions from the edge config (property schemas with options).
+    factories: dict[str, Any] = field(default_factory=dict)
 
     def of_kind(self, kind: Kind) -> list[Component]:
         return [c for c in self.components.values() if c.kind is kind]
@@ -146,7 +148,10 @@ def build_system(inventory: list[Channel], edge_config: Mapping[str, Any] | None
         by_component.setdefault(channel.component, {})[channel.name] = channel
 
     configured: Mapping[str, Any] = (edge_config or {}).get("components", {})
-    system = System(write_access=edge_config is not None)
+    system = System(
+        write_access=edge_config is not None,
+        factories=dict((edge_config or {}).get("factories") or {}),
+    )
     for component_id in sorted(set(by_component) | set(configured)):
         channels = by_component.get(component_id, {})
         config = configured.get(component_id) or {}

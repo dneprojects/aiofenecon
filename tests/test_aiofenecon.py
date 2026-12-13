@@ -329,7 +329,9 @@ def test_build_system_with_edge_config() -> None:
             },
         }
     }
+    config["factories"] = {"Controller.Evcs": {"properties": []}}
     system = build_system(inventory, config)
+    assert system.factories == {"Controller.Evcs": {"properties": []}}
     assert system.write_access and system.version == "2026.11.3"
     assert system.components["ess0"].alias == "Speicher"
     # A configured component without channels in the inventory still appears.

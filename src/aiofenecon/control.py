@@ -60,6 +60,16 @@ class PowerHold:
         self.mode: EssMode | None = None
         self.watts: float | None = None
         self.last_error: FeneconError | None = None
+        self._listeners: list[Callable[[], None]] = []
+
+    def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call ``listener`` whenever the hold starts, changes or ends."""
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
+
+    def _notify(self) -> None:
+        for listener in list(self._listeners):
+            listener()
 
     @property
     def active(self) -> bool:
@@ -70,22 +80,32 @@ class PowerHold:
 
         A running hold is replaced. ``duration`` in seconds ends it by itself.
         """
-        await self._stop()
-        await self._write(mode.value, watts)
+        was_active = await self._stop()
+        try:
+            await self._write(mode.value, watts)
+        except BaseException:
+            if was_active:
+                self._notify()
+            raise
         self.mode, self.watts, self.last_error = mode, watts, None
         self._task = asyncio.create_task(self._run(mode, watts, duration))
+        self._notify()
 
     async def release(self) -> None:
         """Stop resending; FEMS takes over when its timeout expires."""
-        await self._stop()
+        if await self._stop():
+            self._notify()
 
-    async def _stop(self) -> None:
+    async def _stop(self) -> bool:
+        """End the resend task; True when a hold was active."""
         task, self._task = self._task, None
+        was_active = self.mode is not None
         self.mode = self.watts = None
         if task is not None and not task.done():
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+        return was_active
 
     async def _run(self, mode: EssMode, watts: float, duration: float | None) -> None:
         loop = asyncio.get_running_loop()
@@ -105,3 +125,4 @@ class PowerHold:
                 self.last_error = err
                 _LOGGER.warning("Resending the set-point failed: %s", err)
         self.mode = self.watts = None
+        self._notify()

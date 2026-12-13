@@ -6,9 +6,9 @@ REST/JSON and Modbus/TCP. Depends only on `aiohttp`.
 ```python
 from aiofenecon import EssMode, Fenecon
 
-fems = Fenecon("192.168.1.50")            # read-only password "user"
-system = await fems.discover()            # components, write access, Modbus table
-fast = await fems.read_modbus()           # {"_sum/EssSoc": 57, ...}
+fems = Fenecon("192.168.1.50")  # read-only password "user"
+system = await fems.discover()  # components, write access, Modbus table
+fast = await fems.read_modbus()  # {"_sum/EssSoc": 57, ...}
 slow = await fems.read_rest(["battery0/Soh", "meter0/ActivePower"])
 await fems.close()
 ```
@@ -20,8 +20,8 @@ app and the password `owner`:
 fems = Fenecon("192.168.1.50", password="owner")
 await fems.discover()
 hold = fems.power_hold("ess0")
-await hold.start(EssMode.EQUALS, -3000, duration=900)   # charge with 3 kW for 15 min
-await hold.release()                                    # FEMS takes over after its timeout
+await hold.start(EssMode.EQUALS, -3000, duration=900)  # charge with 3 kW for 15 min
+await hold.release()  # FEMS takes over after its timeout
 await fems.update_config("ctrlEmergencyCapacityReserve0", reserveSoc=20)
 ```
 

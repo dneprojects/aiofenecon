@@ -9,9 +9,9 @@ import aiohttp
 
 from .control import PowerHold, modbus_writer, rest_writer
 from .discovery import System, discover
-from .errors import FeneconError
+from .errors import FeneconConnectionError, FeneconError
 from .modbus import ModbusClient
-from .rest import READ_PASSWORD, Channel, RestClient
+from .rest import READ_PASSWORD, WRITE_PASSWORD, Channel, RestClient
 from .table import read_values
 
 
@@ -19,7 +19,8 @@ class Fenecon:
     """Client for one system.
 
     ``modbus_port=None`` disables Modbus/TCP. With the default password only
-    reading works; pass ``owner`` to use the write app.
+    reading works; pass ``owner`` to use the write app, or ``None`` to let
+    ``discover()`` find out whether the write app answers and use it if so.
     """
 
     def __init__(
@@ -27,18 +28,40 @@ class Fenecon:
         host: str,
         *,
         port: int = 80,
-        password: str = READ_PASSWORD,
+        password: str | None = READ_PASSWORD,
         modbus_port: int | None = 502,
         session: aiohttp.ClientSession | None = None,
     ) -> None:
         self.host = host
-        self.rest = RestClient(host, port=port, password=password, session=session)
+        self._port = port
+        self._session = session
+        self._auto = password is None
+        self.rest = RestClient(host, port=port, password=password or READ_PASSWORD, session=session)
         self.modbus = ModbusClient(host, port=modbus_port) if modbus_port else None
         self.system: System | None = None
 
     async def discover(self) -> System:
+        if self._auto:
+            await self._upgrade_to_write_access()
         self.system = await discover(self.rest, self.modbus)
         return self.system
+
+    async def _upgrade_to_write_access(self) -> None:
+        """Switch to the owner password when JSON-RPC answers with it."""
+        owner = RestClient(
+            self.host, port=self._port, password=WRITE_PASSWORD, session=self._session
+        )
+        try:
+            await owner.get_edge_config()
+        except FeneconConnectionError:
+            await owner.close()
+            raise
+        except FeneconError:
+            await owner.close()
+            return
+        await self.rest.close()
+        self.rest = owner
+        self._auto = False
 
     async def close(self) -> None:
         if self.modbus is not None:

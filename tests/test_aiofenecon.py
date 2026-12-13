@@ -472,6 +472,65 @@ async def test_hold_refused_without_write_app(
     assert not hold.active
 
 
+def _auto_test(readwrite: bool) -> Callable[..., Any]:
+    def wrap(body: Callable[[FakeRest, Fenecon], Awaitable[None]]) -> Callable[[], None]:
+        def test() -> None:
+            async def go() -> None:
+                rest = FakeRest(home_channels(), readwrite=readwrite)
+                port = await rest.start()
+                client = Fenecon("127.0.0.1", port=port, password=None, modbus_port=None)
+                try:
+                    await body(rest, client)
+                finally:
+                    await client.close()
+                    await rest.stop()
+
+            run(go)
+
+        return test
+
+    return wrap
+
+
+@_auto_test(readwrite=True)
+async def test_auto_password_uses_write_app(rest: FakeRest, client: Fenecon) -> None:
+    system = await client.discover()
+    assert system.write_access
+    await client.rest.write("ess0", "SetActivePowerEquals", 100)
+    assert rest.writes == [("ess0/SetActivePowerEquals", 100)]
+
+
+@_auto_test(readwrite=False)
+async def test_auto_password_falls_back_to_reading(rest: FakeRest, client: Fenecon) -> None:
+    system = await client.discover()
+    assert not system.write_access
+    assert "ess0" in system.components
+    assert rest.writes == []
+
+
+def test_hold_notifies_listeners() -> None:
+    async def go() -> None:
+        async def write(channel: str, watts: float) -> None:
+            return
+
+        hold = PowerHold(write, interval=0.02)
+        seen: list[float | None] = []
+        remove = hold.add_listener(lambda: seen.append(hold.watts))
+        await hold.start(EssMode.EQUALS, 500)
+        await hold.start(EssMode.EQUALS, 700)
+        await hold.release()
+        await hold.release()  # nothing active: no further notification
+        await hold.start(EssMode.EQUALS, 900, duration=0.03)
+        await asyncio.sleep(0.1)
+        assert seen == [500, 700, None, 900, None]
+        remove()
+        await hold.start(EssMode.EQUALS, 1)
+        await hold.release()
+        assert len(seen) == 5
+
+    run(go)
+
+
 def test_hold_survives_a_failed_resend_and_replaces() -> None:
     async def go() -> None:
         calls: list[tuple[str, float]] = []

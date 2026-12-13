@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- `Fenecon(password=None)` detects the write app and uses it when present.
+- `PowerHold.add_listener` reports when a hold starts, changes or ends.
+
 ## 0.1.0
 
 - REST/JSON client: read channels (single, regex, batched), write channels, JSON-RPC (`getEdgeConfig`, `updateComponentConfig`, `componentJsonApi`).
